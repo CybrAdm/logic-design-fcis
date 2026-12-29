@@ -1,0 +1,836 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="أداة ويب بسيطة ومجانية لعمل Truth Table و K-Map يدوياً بدون ورق — تدعم تلوين المجموعات وأكتر من Function." />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='20' fill='%230f172a'/><text x='50%25' y='56%25' dominant-baseline='middle' text-anchor='middle' font-family='monospace' font-size='56' font-weight='bold' fill='%2338bdf8'>K</text></svg>" />
+  <title>Truth Table & K-Map Pad</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --border: #334155;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --one-bg: #065f46;
+      --one-text: #6ee7b7;
+      --zero-bg: #1e293b;
+      --zero-text: #94a3b8;
+      --x-bg: #78350f;
+      --x-text: #fcd34d;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      padding: 20px;
+      font-family: system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+
+    header {
+      max-width: 1120px;
+      margin: 0 auto 20px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .title-group {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 1.25rem;
+      font-weight: 700;
+    }
+
+    .nav-link {
+      color: var(--accent);
+      text-decoration: none;
+      border: 1px solid var(--border);
+      background: var(--card);
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-size: 0.9rem;
+    }
+
+    .nav-link:hover {
+      border-color: var(--accent);
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    select, input[type="text"], button, textarea {
+      background: var(--card);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 11px;
+      font-size: 0.9rem;
+      font-family: inherit;
+    }
+
+    button {
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s;
+    }
+
+    button:hover {
+      border-color: var(--accent);
+    }
+
+    .var-inputs {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+      direction: ltr;
+    }
+
+    .var-inputs input {
+      width: 46px;
+      text-align: center;
+      font-weight: 700;
+      font-family: monospace;
+      font-size: 1rem;
+    }
+
+    .layout {
+      max-width: 1120px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+      gap: 20px;
+      align-items: start;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      overflow-x: auto;
+    }
+
+    #ttContainer, #kmapContainer {
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    @media (max-width: 600px) {
+      body { padding: 12px; }
+      .layout { grid-template-columns: 1fr; }
+      th, td { padding: 7px 6px; font-size: 0.95rem; }
+      .kmap td.toggle-cell { height: 56px; font-size: 1.1rem; }
+    }
+
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .card-header h2 {
+      margin: 0;
+      font-size: 1.05rem;
+    }
+
+    .hint {
+      color: var(--muted);
+      font-size: 0.85rem;
+      margin-bottom: 10px;
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+
+    .checkbox-label {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.85rem;
+      cursor: pointer;
+      color: var(--muted);
+    }
+
+    .swatch {
+      padding: 5px 10px;
+      font-size: 0.8rem;
+      border-radius: 999px;
+      border: 2px solid transparent;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .swatch.active {
+      border-color: #fff;
+    }
+
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      direction: ltr;
+      font-family: monospace;
+      font-size: 1.05rem;
+    }
+
+    th, td {
+      border: 1px solid var(--border);
+      text-align: center;
+      padding: 9px 8px;
+    }
+
+    th {
+      background: #0f172a;
+      color: var(--accent);
+      font-weight: 700;
+    }
+
+    .toggle-cell {
+      cursor: pointer;
+      user-select: none;
+      font-weight: 700;
+      min-width: 56px;
+      transition: transform 0.08s, background 0.12s;
+    }
+
+    .toggle-cell:active {
+      transform: scale(0.95);
+    }
+
+    .val-empty {
+      background: transparent;
+      color: var(--muted);
+    }
+
+    .val-1 {
+      background: var(--one-bg);
+      color: var(--one-text);
+    }
+
+    .val-0 {
+      background: var(--zero-bg);
+      color: var(--zero-text);
+    }
+
+    .val-X {
+      background: var(--x-bg);
+      color: var(--x-text);
+    }
+
+    .kmap td.toggle-cell {
+      position: relative;
+      height: 68px;
+      font-size: 1.25rem;
+    }
+
+    .minterm-idx {
+      position: absolute;
+      top: 4px;
+      left: 6px;
+      font-size: 0.7rem;
+      font-weight: 400;
+      color: var(--muted);
+      opacity: 0.75;
+      pointer-events: none;
+    }
+
+    .kmap th.corner {
+      font-size: 0.9rem;
+      color: var(--text);
+      min-width: 72px;
+    }
+
+    .group-blue { box-shadow: inset 0 0 0 3px #38bdf8; }
+    .group-green { box-shadow: inset 0 0 0 3px #4ade80; }
+    .group-orange { box-shadow: inset 0 0 0 3px #fb923c; }
+    .group-pink { box-shadow: inset 0 0 0 3px #f472b6; }
+    .group-purple { box-shadow: inset 0 0 0 3px #c084fc; }
+
+    .notes-box {
+      margin-top: 16px;
+    }
+
+    .notes-box label {
+      display: block;
+      font-size: 0.9rem;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    .notes-box textarea {
+      width: 100%;
+      min-height: 76px;
+      resize: vertical;
+      direction: ltr;
+      font-family: monospace;
+      font-size: 0.95rem;
+    }
+
+    @media print {
+      body {
+        background: #fff;
+        color: #000;
+        padding: 0;
+      }
+      .no-print, .nav-link, button, .toolbar {
+        display: none !important;
+      }
+      .card {
+        background: #fff;
+        border: 1px solid #999;
+        break-inside: avoid;
+      }
+      th {
+        background: #eee !important;
+        color: #000 !important;
+      }
+      td, th {
+        border-color: #666 !important;
+        color: #000 !important;
+      }
+      .val-1 { background: #d1fae5 !important; }
+      .val-0 { background: #fff !important; }
+      .val-X { background: #fef3c7 !important; }
+      .notes-box textarea {
+        background: #fff;
+        color: #000;
+        border: 1px solid #666;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="title-group">
+      <h1>Truth Table &amp; K-Map Pad</h1>
+      <a class="nav-link no-print" href="flipflop.html">Flip-Flop Pad →</a>
+    </div>
+    <div class="controls no-print">
+      <label for="varCount">المتغيرات:</label>
+      <select id="varCount">
+        <option value="2">2</option>
+        <option value="3" selected>3</option>
+        <option value="4">4</option>
+      </select>
+
+      <div class="var-inputs" id="varInputs"></div>
+      <button id="resetAllBtn" type="button">Reset الكل</button>
+      <button id="printBtn" type="button">طباعة / PDF</button>
+    </div>
+  </header>
+
+  <main class="layout">
+    <section class="card">
+      <div class="card-header">
+        <h2>Truth Table</h2>
+        <div class="controls no-print">
+          <button id="addFunc" type="button">+ Function</button>
+          <button id="removeFunc" type="button">− Function</button>
+          <button id="fillZeroTT" type="button">املا الباقي 0</button>
+          <button id="clearTT" type="button">مسح</button>
+        </div>
+      </div>
+      <div class="hint no-print">اضغط على أي خانة في عمود الـ Output للتبديل بين: فاضي ← 1 ← 0 ← X</div>
+      <div id="ttContainer"></div>
+    </section>
+
+    <section class="card">
+      <div class="card-header">
+        <h2>K-Map</h2>
+        <div class="controls no-print">
+          <button id="swapAxes" type="button" title="عكس اتجاه المحاور">تبديل المحاور</button>
+          <button id="fillZeroKmap" type="button">املا الباقي 0</button>
+          <button id="clearKmap" type="button">مسح</button>
+        </div>
+      </div>
+
+      <div class="toolbar no-print">
+        <label class="checkbox-label">
+          <input type="checkbox" id="showMinterms" checked />
+          أرقام Minterms
+        </label>
+        <span style="color:#475569;">|</span>
+        <button type="button" class="swatch active" data-mode="value">قيم (1/0/X)</button>
+        <button type="button" class="swatch" data-mode="blue"><span class="dot" style="background:#38bdf8;"></span>أزرق</button>
+        <button type="button" class="swatch" data-mode="green"><span class="dot" style="background:#4ade80;"></span>أخضر</button>
+        <button type="button" class="swatch" data-mode="orange"><span class="dot" style="background:#fb923c;"></span>برتقالي</button>
+        <button type="button" class="swatch" data-mode="pink"><span class="dot" style="background:#f472b6;"></span>وردي</button>
+        <button type="button" class="swatch" data-mode="purple"><span class="dot" style="background:#c084fc;"></span>بنفسجي</button>
+        <button id="clearGroups" type="button" style="font-size:0.8rem;">مسح الألوان</button>
+      </div>
+
+      <div id="kmapTabs" class="toolbar no-print" style="margin-bottom:8px;"></div>
+      <div id="kmapContainer"></div>
+
+      <div class="notes-box">
+        <label for="equationNote">المعادلة النهائية / ملاحظات:</label>
+        <textarea id="equationNote" placeholder="مثال: F = A'B + CD"></textarea>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const STORAGE_KEY = "logicPadState_v2";
+    const varCountEl = document.getElementById("varCount");
+    const varInputsEl = document.getElementById("varInputs");
+    const ttContainer = document.getElementById("ttContainer");
+    const kmapContainer = document.getElementById("kmapContainer");
+    const kmapTabsEl = document.getElementById("kmapTabs");
+    const showMintermsEl = document.getElementById("showMinterms");
+    const equationNoteEl = document.getElementById("equationNote");
+
+    const defaultNames = ["A", "B", "C", "D"];
+    let varNames = [...defaultNames];
+    let funcNames = ["F"];
+    let ttValues = [];
+    let kmapValues = []; // 2D: kmapValues[funcIdx][cellIdx]
+    let kmapGroups = []; // 2D: kmapGroups[funcIdx][cellIdx]
+    let activeKmapIdx = 0;
+    let firstOnTop = true;
+    let activeMode = "value";
+
+    const grayOrder = {
+      1: ["0", "1"],
+      2: ["00", "01", "11", "10"]
+    };
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          count: Number(varCountEl.value),
+          varNames,
+          funcNames,
+          ttValues,
+          kmapValues,
+          kmapGroups,
+          activeKmapIdx,
+          firstOnTop,
+          showMinterms: showMintermsEl.checked,
+          note: equationNoteEl.value
+        }));
+      } catch {}
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return false;
+        const s = JSON.parse(raw);
+        if (s.count) varCountEl.value = String(s.count);
+        if (Array.isArray(s.varNames)) varNames = s.varNames;
+        if (Array.isArray(s.funcNames) && s.funcNames.length) funcNames = s.funcNames;
+        if (Array.isArray(s.ttValues)) {
+          ttValues = s.ttValues.length && !Array.isArray(s.ttValues[0])
+            ? [s.ttValues]
+            : s.ttValues;
+        }
+        if (Array.isArray(s.kmapValues)) {
+          kmapValues = s.kmapValues.length && !Array.isArray(s.kmapValues[0])
+            ? [s.kmapValues]
+            : s.kmapValues;
+        }
+        if (Array.isArray(s.kmapGroups)) {
+          kmapGroups = s.kmapGroups.length && !Array.isArray(s.kmapGroups[0])
+            ? [s.kmapGroups]
+            : s.kmapGroups;
+        }
+        if (typeof s.activeKmapIdx === "number") activeKmapIdx = s.activeKmapIdx;
+        if (typeof s.firstOnTop === "boolean") firstOnTop = s.firstOnTop;
+        if (typeof s.showMinterms === "boolean") showMintermsEl.checked = s.showMinterms;
+        if (typeof s.note === "string") equationNoteEl.value = s.note;
+        return true;
+      } catch {
+        return false;
+      }
+    }
+
+    function nextValue(val) {
+      if (val === "") return "1";
+      if (val === "1") return "0";
+      if (val === "0") return "X";
+      return "";
+    }
+
+    function applyCellStyle(td, val, groupColor) {
+      const idxSpan = td.querySelector(".minterm-idx");
+      td.textContent = val;
+      if (idxSpan) td.prepend(idxSpan);
+      td.classList.remove("val-empty", "val-1", "val-0", "val-X",
+        "group-blue", "group-green", "group-orange", "group-pink", "group-purple");
+      td.classList.add(val === "" ? "val-empty" : `val-${val}`);
+      if (groupColor) td.classList.add(`group-${groupColor}`);
+    }
+
+    function renderVarInputs(count) {
+      varInputsEl.innerHTML = "";
+      for (let i = 0; i < count; i++) {
+        const input = document.createElement("input");
+        input.type = "text";
+        input.maxLength = 3;
+        input.value = varNames[i] || defaultNames[i];
+        input.title = `متغير ${i + 1}`;
+        input.addEventListener("input", () => {
+          varNames[i] = input.value.trim() || defaultNames[i];
+          saveState();
+          renderTruthTable(count);
+          renderKmap(count);
+        });
+        varInputsEl.appendChild(input);
+      }
+    }
+
+    function ensureTTSize(rows) {
+      while (ttValues.length < funcNames.length) {
+        ttValues.push(Array(rows).fill(""));
+      }
+      if (ttValues.length > funcNames.length) {
+        ttValues.length = funcNames.length;
+      }
+      for (let f = 0; f < ttValues.length; f++) {
+        if (!Array.isArray(ttValues[f]) || ttValues[f].length !== rows) {
+          ttValues[f] = Array(rows).fill("");
+        }
+      }
+    }
+
+    function renderTruthTable(count) {
+      const rows = 1 << count;
+      ensureTTSize(rows);
+
+      const table = document.createElement("table");
+      const thead = document.createElement("thead");
+      const headerRow = document.createElement("tr");
+
+      const mTh = document.createElement("th");
+      mTh.textContent = "m";
+      headerRow.appendChild(mTh);
+
+      const decTh = document.createElement("th");
+      decTh.textContent = "Dec";
+      headerRow.appendChild(decTh);
+
+      for (let i = 0; i < count; i++) {
+        const th = document.createElement("th");
+        th.textContent = varNames[i];
+        headerRow.appendChild(th);
+      }
+
+      funcNames.forEach((fname, fi) => {
+        const outTh = document.createElement("th");
+        const inp = document.createElement("input");
+        inp.type = "text";
+        inp.maxLength = 4;
+        inp.value = fname;
+        inp.style.width = "48px";
+        inp.style.padding = "2px 4px";
+        inp.style.textAlign = "center";
+        inp.style.fontFamily = "monospace";
+        inp.style.fontWeight = "700";
+        inp.style.color = "var(--accent)";
+        inp.style.background = "transparent";
+        inp.style.border = "1px solid transparent";
+        inp.title = "اضغط لتغيير اسم الـ Function";
+        inp.addEventListener("input", () => {
+          funcNames[fi] = inp.value.trim() || `F${fi + 1}`;
+          renderKmapTabs();
+          saveState();
+        });
+        outTh.appendChild(inp);
+        headerRow.appendChild(outTh);
+      });
+
+      thead.appendChild(headerRow);
+      table.appendChild(thead);
+
+      const tbody = document.createElement("tbody");
+      for (let r = 0; r < rows; r++) {
+        const tr = document.createElement("tr");
+
+        const mTd = document.createElement("td");
+        mTd.textContent = `m${r}`;
+        mTd.style.color = "var(--muted)";
+        tr.appendChild(mTd);
+
+        const decTd = document.createElement("td");
+        decTd.textContent = r;
+        decTd.style.color = "var(--muted)";
+        tr.appendChild(decTd);
+
+        const bin = r.toString(2).padStart(count, "0");
+        for (let c = 0; c < count; c++) {
+          const td = document.createElement("td");
+          td.textContent = bin[c];
+          tr.appendChild(td);
+        }
+
+        for (let fi = 0; fi < funcNames.length; fi++) {
+          const outTd = document.createElement("td");
+          outTd.className = "toggle-cell";
+          applyCellStyle(outTd, ttValues[fi][r]);
+          outTd.addEventListener("click", () => {
+            ttValues[fi][r] = nextValue(ttValues[fi][r]);
+            applyCellStyle(outTd, ttValues[fi][r]);
+            saveState();
+          });
+          tr.appendChild(outTd);
+        }
+
+        tbody.appendChild(tr);
+      }
+
+      table.appendChild(tbody);
+      ttContainer.innerHTML = "";
+      ttContainer.appendChild(table);
+    }
+
+    function ensureKmapSize(total) {
+      while (kmapValues.length < funcNames.length) kmapValues.push(Array(total).fill(""));
+      while (kmapGroups.length < funcNames.length) kmapGroups.push(Array(total).fill(""));
+      if (kmapValues.length > funcNames.length) kmapValues.length = funcNames.length;
+      if (kmapGroups.length > funcNames.length) kmapGroups.length = funcNames.length;
+      for (let f = 0; f < funcNames.length; f++) {
+        if (!Array.isArray(kmapValues[f]) || kmapValues[f].length !== total) kmapValues[f] = Array(total).fill("");
+        if (!Array.isArray(kmapGroups[f]) || kmapGroups[f].length !== total) kmapGroups[f] = Array(total).fill("");
+      }
+      if (activeKmapIdx >= funcNames.length) activeKmapIdx = funcNames.length - 1;
+      if (activeKmapIdx < 0) activeKmapIdx = 0;
+    }
+
+    function renderKmapTabs() {
+      kmapTabsEl.innerHTML = "";
+      if (funcNames.length <= 1) return;
+      funcNames.forEach((fname, fi) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.textContent = fname;
+        btn.style.fontFamily = "monospace";
+        btn.style.fontWeight = "700";
+        if (fi === activeKmapIdx) {
+          btn.style.borderColor = "var(--accent)";
+          btn.style.color = "var(--accent)";
+        }
+        btn.addEventListener("click", () => {
+          activeKmapIdx = fi;
+          renderKmapTabs();
+          renderKmap(Number(varCountEl.value));
+          saveState();
+        });
+        kmapTabsEl.appendChild(btn);
+      });
+    }
+
+    function renderKmap(count) {
+      let colBits, rowBits, colLabel, rowLabel;
+      if (firstOnTop) {
+        colBits = count === 2 ? 1 : count === 3 ? 1 : 2;
+        rowBits = count - colBits;
+        colLabel = varNames.slice(0, colBits).join("");
+        rowLabel = varNames.slice(colBits, count).join("");
+      } else {
+        rowBits = count === 2 ? 1 : count === 3 ? 1 : 2;
+        colBits = count - rowBits;
+        rowLabel = varNames.slice(0, rowBits).join("");
+        colLabel = varNames.slice(rowBits, count).join("");
+      }
+      const rows = grayOrder[rowBits];
+      const cols = grayOrder[colBits];
+
+      const total = rows.length * cols.length;
+      ensureKmapSize(total);
+      renderKmapTabs();
+
+      const curVals = kmapValues[activeKmapIdx];
+      const curGroups = kmapGroups[activeKmapIdx];
+
+      const table = document.createElement("table");
+      table.className = "kmap";
+
+      const thead = document.createElement("thead");
+      const headerRow = document.createElement("tr");
+
+      const corner = document.createElement("th");
+      corner.className = "corner";
+      corner.textContent = `${rowLabel} \\ ${colLabel}`;
+      headerRow.appendChild(corner);
+
+      for (const c of cols) {
+        const th = document.createElement("th");
+        th.textContent = c;
+        headerRow.appendChild(th);
+      }
+      thead.appendChild(headerRow);
+      table.appendChild(thead);
+
+      const tbody = document.createElement("tbody");
+      rows.forEach((r, ri) => {
+        const tr = document.createElement("tr");
+        const rTh = document.createElement("th");
+        rTh.textContent = r;
+        tr.appendChild(rTh);
+
+        cols.forEach((c, ci) => {
+          const idx = ri * cols.length + ci;
+          const mintermBin = firstOnTop ? (c + r) : (r + c);
+          const mintermNum = parseInt(mintermBin, 2);
+
+          const td = document.createElement("td");
+          td.className = "toggle-cell";
+
+          if (showMintermsEl.checked) {
+            const span = document.createElement("span");
+            span.className = "minterm-idx";
+            span.textContent = mintermNum;
+            td.appendChild(span);
+          }
+
+          applyCellStyle(td, curVals[idx], curGroups[idx]);
+          td.addEventListener("click", () => {
+            if (activeMode === "value") {
+              curVals[idx] = nextValue(curVals[idx]);
+            } else {
+              curGroups[idx] = curGroups[idx] === activeMode ? "" : activeMode;
+            }
+            applyCellStyle(td, curVals[idx], curGroups[idx]);
+            saveState();
+          });
+          tr.appendChild(td);
+        });
+
+        tbody.appendChild(tr);
+      });
+
+      table.appendChild(tbody);
+      kmapContainer.innerHTML = "";
+      kmapContainer.appendChild(table);
+    }
+
+    function resetForCount() {
+      const count = Number(varCountEl.value);
+      ttValues = funcNames.map(() => Array(1 << count).fill(""));
+      kmapValues = funcNames.map(() => Array(1 << count).fill(""));
+      kmapGroups = funcNames.map(() => Array(1 << count).fill(""));
+      renderVarInputs(count);
+      renderTruthTable(count);
+      renderKmap(count);
+      saveState();
+    }
+
+    document.querySelectorAll(".swatch").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".swatch").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        activeMode = btn.dataset.mode;
+      });
+    });
+
+    varCountEl.addEventListener("change", resetForCount);
+    showMintermsEl.addEventListener("change", () => {
+      renderKmap(Number(varCountEl.value));
+      saveState();
+    });
+    equationNoteEl.addEventListener("input", saveState);
+    document.getElementById("swapAxes").addEventListener("click", () => {
+      firstOnTop = !firstOnTop;
+      renderKmap(Number(varCountEl.value));
+      saveState();
+    });
+    document.getElementById("addFunc").addEventListener("click", () => {
+      if (funcNames.length >= 6) return;
+      if (funcNames.length === 1 && funcNames[0] === "F") funcNames[0] = "F1";
+      funcNames.push(`F${funcNames.length + 1}`);
+      renderTruthTable(Number(varCountEl.value));
+      renderKmap(Number(varCountEl.value));
+      saveState();
+    });
+    document.getElementById("removeFunc").addEventListener("click", () => {
+      if (funcNames.length <= 1) return;
+      funcNames.pop();
+      if (funcNames.length === 1 && funcNames[0] === "F1") funcNames[0] = "F";
+      renderTruthTable(Number(varCountEl.value));
+      renderKmap(Number(varCountEl.value));
+      saveState();
+    });
+    document.getElementById("fillZeroTT").addEventListener("click", () => {
+      ttValues = ttValues.map((col) => col.map((v) => (v === "" ? "0" : v)));
+      renderTruthTable(Number(varCountEl.value));
+      saveState();
+    });
+    document.getElementById("fillZeroKmap").addEventListener("click", () => {
+      kmapValues[activeKmapIdx] = kmapValues[activeKmapIdx].map((v) => (v === "" ? "0" : v));
+      renderKmap(Number(varCountEl.value));
+      saveState();
+    });
+    document.getElementById("clearTT").addEventListener("click", () => {
+      ttValues.forEach((col) => col.fill(""));
+      renderTruthTable(Number(varCountEl.value));
+      saveState();
+    });
+    document.getElementById("clearKmap").addEventListener("click", () => {
+      kmapValues[activeKmapIdx].fill("");
+      renderKmap(Number(varCountEl.value));
+      saveState();
+    });
+    document.getElementById("clearGroups").addEventListener("click", () => {
+      kmapGroups[activeKmapIdx].fill("");
+      renderKmap(Number(varCountEl.value));
+      saveState();
+    });
+    document.getElementById("resetAllBtn").addEventListener("click", () => {
+      if (!confirm("متأكد إنك عايز تمسح كل الجداول والألوان والملاحظات؟")) return;
+      try { localStorage.removeItem(STORAGE_KEY); } catch {}
+      varCountEl.value = "3";
+      varNames = [...defaultNames];
+      funcNames = ["F"];
+      activeKmapIdx = 0;
+      firstOnTop = true;
+      showMintermsEl.checked = true;
+      equationNoteEl.value = "";
+      ttValues = [Array(8).fill("")];
+      kmapValues = [Array(8).fill("")];
+      kmapGroups = [Array(8).fill("")];
+      renderVarInputs(3);
+      renderTruthTable(3);
+      renderKmap(3);
+    });
+    document.getElementById("printBtn").addEventListener("click", () => window.print());
+
+    loadState();
+    const count = Number(varCountEl.value);
+    renderVarInputs(count);
+    renderTruthTable(count);
+    renderKmap(count);
+  </script>
+</body>
+</html>

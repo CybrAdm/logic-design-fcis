@@ -1,0 +1,745 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="أداة ويب بسيطة ومجانية لجدول الحالات (Present / Next State) والفليب فلوب (JK, D, T, SR) مع Excitation Table مرجعي." />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='20' fill='%230f172a'/><text x='50%25' y='56%25' dominant-baseline='middle' text-anchor='middle' font-family='monospace' font-size='48' font-weight='bold' fill='%2338bdf8'>FF</text></svg>" />
+  <title>Flip-Flop State Table Pad</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --border: #334155;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --one-bg: #065f46;
+      --one-text: #6ee7b7;
+      --zero-bg: #1e293b;
+      --zero-text: #94a3b8;
+      --x-bg: #78350f;
+      --x-text: #fcd34d;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      padding: 20px;
+      font-family: system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+
+    header {
+      max-width: 1120px;
+      margin: 0 auto 20px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .title-group {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 1.25rem;
+      font-weight: 700;
+    }
+
+    .nav-link {
+      color: var(--accent);
+      text-decoration: none;
+      border: 1px solid var(--border);
+      background: var(--card);
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-size: 0.9rem;
+    }
+
+    .nav-link:hover {
+      border-color: var(--accent);
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    select, input[type="text"], button, textarea {
+      background: var(--card);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 11px;
+      font-size: 0.9rem;
+      font-family: inherit;
+    }
+
+    button {
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s;
+    }
+
+    button:hover {
+      border-color: var(--accent);
+    }
+
+    .var-inputs {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+      direction: ltr;
+    }
+
+    .var-inputs input {
+      width: 50px;
+      text-align: center;
+      font-weight: 700;
+      font-family: monospace;
+      font-size: 1rem;
+    }
+
+    main {
+      max-width: 1120px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      overflow-x: auto;
+    }
+
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .card-header h2 {
+      margin: 0;
+      font-size: 1.05rem;
+    }
+
+    .hint {
+      color: var(--muted);
+      font-size: 0.85rem;
+      margin-bottom: 12px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      direction: ltr;
+      font-family: monospace;
+      font-size: 1rem;
+    }
+
+    th, td {
+      border: 1px solid var(--border);
+      text-align: center;
+      padding: 9px 8px;
+    }
+
+    th {
+      background: #0f172a;
+      color: var(--accent);
+      font-weight: 700;
+    }
+
+    th.group-header {
+      font-size: 0.85rem;
+      color: var(--text);
+      background: #162033;
+    }
+
+    .toggle-cell {
+      cursor: pointer;
+      user-select: none;
+      font-weight: 700;
+      min-width: 48px;
+      transition: transform 0.08s, background 0.12s;
+    }
+
+    .toggle-cell:active {
+      transform: scale(0.95);
+    }
+
+    .val-empty {
+      background: transparent;
+      color: var(--muted);
+    }
+
+    .val-1 {
+      background: var(--one-bg);
+      color: var(--one-text);
+    }
+
+    .val-0 {
+      background: var(--zero-bg);
+      color: var(--zero-text);
+    }
+
+    .val-X {
+      background: var(--x-bg);
+      color: var(--x-text);
+    }
+
+    .checkbox-label {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.9rem;
+      cursor: pointer;
+    }
+
+    #tableContainer, #refContainer {
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    @media (max-width: 600px) {
+      body { padding: 12px; }
+      th, td { padding: 7px 6px; font-size: 0.9rem; }
+    }
+
+    .notes-box {
+      margin-top: 16px;
+    }
+
+    .notes-box label {
+      display: block;
+      font-size: 0.9rem;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    .notes-box textarea {
+      width: 100%;
+      min-height: 84px;
+      resize: vertical;
+      direction: ltr;
+      font-family: monospace;
+      font-size: 0.95rem;
+    }
+
+    @media print {
+      body {
+        background: #fff;
+        color: #000;
+        padding: 0;
+      }
+      .no-print, .nav-link, button {
+        display: none !important;
+      }
+      .card {
+        background: #fff;
+        border: 1px solid #999;
+        break-inside: avoid;
+      }
+      th {
+        background: #eee !important;
+        color: #000 !important;
+      }
+      td, th {
+        border-color: #666 !important;
+        color: #000 !important;
+      }
+      .val-1 { background: #d1fae5 !important; }
+      .val-0 { background: #fff !important; }
+      .val-X { background: #fef3c7 !important; }
+      .notes-box textarea {
+        background: #fff;
+        color: #000;
+        border: 1px solid #666;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="title-group">
+      <h1>Flip-Flop State Table Pad</h1>
+      <a class="nav-link no-print" href="index.html">← Truth Table &amp; K-Map</a>
+    </div>
+    <div class="controls no-print">
+      <label for="ffCount">عدد الفليب فلوبس:</label>
+      <select id="ffCount">
+        <option value="1">1</option>
+        <option value="2" selected>2</option>
+        <option value="3">3</option>
+      </select>
+
+      <label for="ffType">النوع:</label>
+      <select id="ffType">
+        <option value="JK" selected>JK</option>
+        <option value="D">D</option>
+        <option value="T">T</option>
+        <option value="SR">SR</option>
+      </select>
+
+      <label class="checkbox-label">
+        <input type="checkbox" id="hasInput" checked />
+        فيه Input (X)
+      </label>
+
+      <label class="checkbox-label">
+        <input type="checkbox" id="hasOutput" />
+        فيه Output (Y)
+      </label>
+
+      <button id="resetAllBtn" type="button">Reset الكل</button>
+      <button id="printBtn" type="button">طباعة / PDF</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="card">
+      <div class="card-header">
+        <h2>أسماء الـ States والـ Input</h2>
+        <div class="controls no-print">
+          <button id="fillZeroTable" type="button">املا الباقي 0</button>
+          <button id="clearTable" type="button">مسح الجدول</button>
+        </div>
+      </div>
+      <div class="controls no-print" style="margin-bottom: 12px;">
+        <div class="var-inputs" id="stateInputs"></div>
+      </div>
+      <div class="hint no-print">اضغط على أي خانة في <strong>Next State</strong> أو <strong>Flip-Flop Inputs</strong> للتبديل بين: فاضي ← 0 ← 1 ← X</div>
+      <div id="tableContainer"></div>
+
+      <div class="notes-box">
+        <label for="ffNotes">المعادلات النهائية / ملاحظات:</label>
+        <textarea id="ffNotes" placeholder="مثال: JA = BX, KA = X', JB = A', KB = A + X"></textarea>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-header">
+        <h2>Excitation Table (مرجع سريع)</h2>
+      </div>
+      <div id="refContainer"></div>
+    </section>
+  </main>
+
+  <script>
+    const STORAGE_KEY = "flipFlopPadState_v2";
+    const ffCountEl = document.getElementById("ffCount");
+    const ffTypeEl = document.getElementById("ffType");
+    const hasInputEl = document.getElementById("hasInput");
+    const hasOutputEl = document.getElementById("hasOutput");
+    const stateInputsEl = document.getElementById("stateInputs");
+    const tableContainer = document.getElementById("tableContainer");
+    const refContainer = document.getElementById("refContainer");
+    const ffNotesEl = document.getElementById("ffNotes");
+
+    const defaultStateNames = ["A", "B", "C"];
+    let stateNames = [...defaultStateNames];
+    let inputName = "X";
+    let outputName = "Y";
+    let cellValues = {};
+
+    const ffInputsMap = {
+      JK: ["J", "K"],
+      D: ["D"],
+      T: ["T"],
+      SR: ["S", "R"]
+    };
+
+    const excitationRef = {
+      JK: [
+        ["0", "0", "0", "X"],
+        ["0", "1", "1", "X"],
+        ["1", "0", "X", "1"],
+        ["1", "1", "X", "0"]
+      ],
+      D: [
+        ["0", "0", "0"],
+        ["0", "1", "1"],
+        ["1", "0", "0"],
+        ["1", "1", "1"]
+      ],
+      T: [
+        ["0", "0", "0"],
+        ["0", "1", "1"],
+        ["1", "0", "1"],
+        ["1", "1", "0"]
+      ],
+      SR: [
+        ["0", "0", "0", "X"],
+        ["0", "1", "1", "0"],
+        ["1", "0", "0", "1"],
+        ["1", "1", "X", "0"]
+      ]
+    };
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          ffCount: Number(ffCountEl.value),
+          ffType: ffTypeEl.value,
+          hasInput: hasInputEl.checked,
+          hasOutput: hasOutputEl.checked,
+          stateNames,
+          inputName,
+          outputName,
+          cellValues,
+          notes: ffNotesEl.value
+        }));
+      } catch {}
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return;
+        const s = JSON.parse(raw);
+        if (s.ffCount) ffCountEl.value = String(s.ffCount);
+        if (s.ffType) ffTypeEl.value = s.ffType;
+        if (typeof s.hasInput === "boolean") hasInputEl.checked = s.hasInput;
+        if (typeof s.hasOutput === "boolean") hasOutputEl.checked = s.hasOutput;
+        if (Array.isArray(s.stateNames)) stateNames = s.stateNames;
+        if (typeof s.inputName === "string") inputName = s.inputName;
+        if (typeof s.outputName === "string") outputName = s.outputName;
+        if (s.cellValues && typeof s.cellValues === "object") cellValues = s.cellValues;
+        if (typeof s.notes === "string") ffNotesEl.value = s.notes;
+      } catch {}
+    }
+
+    function nextValue(val) {
+      if (val === "") return "0";
+      if (val === "0") return "1";
+      if (val === "1") return "X";
+      return "";
+    }
+
+    function applyCellStyle(td, val) {
+      td.textContent = val;
+      td.classList.remove("val-empty", "val-1", "val-0", "val-X");
+      td.classList.add(val === "" ? "val-empty" : `val-${val}`);
+    }
+
+    function renderVarInputs() {
+      const count = Number(ffCountEl.value);
+      const useInput = hasInputEl.checked;
+      const useOutput = hasOutputEl.checked;
+      stateInputsEl.innerHTML = "";
+
+      for (let i = 0; i < count; i++) {
+        const inp = document.createElement("input");
+        inp.type = "text";
+        inp.maxLength = 3;
+        inp.value = stateNames[i] || defaultStateNames[i];
+        inp.title = `State ${i + 1}`;
+        inp.addEventListener("input", () => {
+          stateNames[i] = inp.value.trim() || defaultStateNames[i];
+          saveState();
+          renderTable();
+        });
+        stateInputsEl.appendChild(inp);
+      }
+
+      if (useInput) {
+        const sep = document.createElement("span");
+        sep.textContent = "|";
+        sep.style.color = "#64748b";
+        stateInputsEl.appendChild(sep);
+
+        const extInp = document.createElement("input");
+        extInp.type = "text";
+        extInp.maxLength = 3;
+        extInp.value = inputName;
+        extInp.title = "External Input";
+        extInp.addEventListener("input", () => {
+          inputName = extInp.value.trim() || "X";
+          saveState();
+          renderTable();
+        });
+        stateInputsEl.appendChild(extInp);
+      }
+
+      if (useOutput) {
+        const sep = document.createElement("span");
+        sep.textContent = "→";
+        sep.style.color = "#64748b";
+        stateInputsEl.appendChild(sep);
+
+        const outInp = document.createElement("input");
+        outInp.type = "text";
+        outInp.maxLength = 3;
+        outInp.value = outputName;
+        outInp.title = "Output";
+        outInp.addEventListener("input", () => {
+          outputName = outInp.value.trim() || "Y";
+          saveState();
+          renderTable();
+        });
+        stateInputsEl.appendChild(outInp);
+      }
+    }
+
+    function renderTable() {
+      const count = Number(ffCountEl.value);
+      const type = ffTypeEl.value;
+      const useInput = hasInputEl.checked;
+      const useOutput = hasOutputEl.checked;
+      const totalBits = count + (useInput ? 1 : 0);
+      const rows = 1 << totalBits;
+      const ffPins = ffInputsMap[type];
+
+      const table = document.createElement("table");
+      const thead = document.createElement("thead");
+
+      const groupRow = document.createElement("tr");
+      const presentTh = document.createElement("th");
+      presentTh.className = "group-header";
+      presentTh.colSpan = count;
+      presentTh.textContent = "Present State";
+      groupRow.appendChild(presentTh);
+
+      if (useInput) {
+        const inGroupTh = document.createElement("th");
+        inGroupTh.className = "group-header";
+        inGroupTh.textContent = "Input";
+        groupRow.appendChild(inGroupTh);
+      }
+
+      const nextTh = document.createElement("th");
+      nextTh.className = "group-header";
+      nextTh.colSpan = count;
+      nextTh.textContent = "Next State";
+      groupRow.appendChild(nextTh);
+
+      const ffGroupTh = document.createElement("th");
+      ffGroupTh.className = "group-header";
+      ffGroupTh.colSpan = count * ffPins.length;
+      ffGroupTh.textContent = `${type} Flip-Flop Inputs`;
+      groupRow.appendChild(ffGroupTh);
+
+      if (useOutput) {
+        const outGroupTh = document.createElement("th");
+        outGroupTh.className = "group-header";
+        outGroupTh.textContent = "Output";
+        groupRow.appendChild(outGroupTh);
+      }
+
+      thead.appendChild(groupRow);
+
+      const colRow = document.createElement("tr");
+      for (let i = 0; i < count; i++) {
+        const th = document.createElement("th");
+        th.textContent = stateNames[i];
+        colRow.appendChild(th);
+      }
+      if (useInput) {
+        const th = document.createElement("th");
+        th.textContent = inputName;
+        colRow.appendChild(th);
+      }
+      for (let i = 0; i < count; i++) {
+        const th = document.createElement("th");
+        th.textContent = `${stateNames[i]}+`;
+        colRow.appendChild(th);
+      }
+      for (let i = 0; i < count; i++) {
+        for (const pin of ffPins) {
+          const th = document.createElement("th");
+          th.textContent = `${pin}${stateNames[i]}`;
+          colRow.appendChild(th);
+        }
+      }
+      if (useOutput) {
+        const th = document.createElement("th");
+        th.textContent = outputName;
+        colRow.appendChild(th);
+      }
+      thead.appendChild(colRow);
+      table.appendChild(thead);
+
+      const tbody = document.createElement("tbody");
+      for (let r = 0; r < rows; r++) {
+        const tr = document.createElement("tr");
+        const bin = r.toString(2).padStart(totalBits, "0");
+
+        for (let b = 0; b < totalBits; b++) {
+          const td = document.createElement("td");
+          td.textContent = bin[b];
+          tr.appendChild(td);
+        }
+
+        for (let i = 0; i < count; i++) {
+          const key = `n_${r}_${i}`;
+          const td = document.createElement("td");
+          td.className = "toggle-cell";
+          applyCellStyle(td, cellValues[key] || "");
+          td.addEventListener("click", () => {
+            cellValues[key] = nextValue(cellValues[key] || "");
+            applyCellStyle(td, cellValues[key]);
+            saveState();
+          });
+          tr.appendChild(td);
+        }
+
+        for (let i = 0; i < count; i++) {
+          for (const pin of ffPins) {
+            const key = `ff_${type}_${r}_${i}_${pin}`;
+            const td = document.createElement("td");
+            td.className = "toggle-cell";
+            applyCellStyle(td, cellValues[key] || "");
+            td.addEventListener("click", () => {
+              cellValues[key] = nextValue(cellValues[key] || "");
+              applyCellStyle(td, cellValues[key]);
+              saveState();
+            });
+            tr.appendChild(td);
+          }
+        }
+
+        if (useOutput) {
+          const key = `out_${r}`;
+          const td = document.createElement("td");
+          td.className = "toggle-cell";
+          applyCellStyle(td, cellValues[key] || "");
+          td.addEventListener("click", () => {
+            cellValues[key] = nextValue(cellValues[key] || "");
+            applyCellStyle(td, cellValues[key]);
+            saveState();
+          });
+          tr.appendChild(td);
+        }
+
+        tbody.appendChild(tr);
+      }
+
+      table.appendChild(tbody);
+      tableContainer.innerHTML = "";
+      tableContainer.appendChild(table);
+    }
+
+    function renderRef() {
+      const type = ffTypeEl.value;
+      const pins = ffInputsMap[type];
+      const rows = excitationRef[type];
+
+      const table = document.createElement("table");
+      table.className = "ref-table";
+
+      const thead = document.createElement("thead");
+      const hr = document.createElement("tr");
+      ["Q(t)", "Q(t+1)", ...pins].forEach((label) => {
+        const th = document.createElement("th");
+        th.textContent = label;
+        hr.appendChild(th);
+      });
+      thead.appendChild(hr);
+      table.appendChild(thead);
+
+      const tbody = document.createElement("tbody");
+      rows.forEach((row) => {
+        const tr = document.createElement("tr");
+        row.forEach((val) => {
+          const td = document.createElement("td");
+          td.textContent = val;
+          tr.appendChild(td);
+        });
+        tbody.appendChild(tr);
+      });
+      table.appendChild(tbody);
+
+      refContainer.innerHTML = "";
+      refContainer.appendChild(table);
+    }
+
+    function updateAll() {
+      renderVarInputs();
+      renderTable();
+      renderRef();
+      saveState();
+    }
+
+    ffCountEl.addEventListener("change", updateAll);
+    ffTypeEl.addEventListener("change", () => {
+      renderTable();
+      renderRef();
+      saveState();
+    });
+    hasInputEl.addEventListener("change", updateAll);
+    hasOutputEl.addEventListener("change", updateAll);
+    ffNotesEl.addEventListener("input", saveState);
+
+    document.getElementById("fillZeroTable").addEventListener("click", () => {
+      const count = Number(ffCountEl.value);
+      const type = ffTypeEl.value;
+      const useInput = hasInputEl.checked;
+      const useOutput = hasOutputEl.checked;
+      const rows = 1 << (count + (useInput ? 1 : 0));
+      const ffPins = ffInputsMap[type];
+
+      for (let r = 0; r < rows; r++) {
+        for (let i = 0; i < count; i++) {
+          const nk = `n_${r}_${i}`;
+          if (!cellValues[nk]) cellValues[nk] = "0";
+          for (const pin of ffPins) {
+            const fk = `ff_${type}_${r}_${i}_${pin}`;
+            if (!cellValues[fk]) cellValues[fk] = "0";
+          }
+        }
+        if (useOutput) {
+          const ok = `out_${r}`;
+          if (!cellValues[ok]) cellValues[ok] = "0";
+        }
+      }
+      renderTable();
+      saveState();
+    });
+
+    document.getElementById("clearTable").addEventListener("click", () => {
+      cellValues = {};
+      renderTable();
+      saveState();
+    });
+
+    document.getElementById("resetAllBtn").addEventListener("click", () => {
+      if (!confirm("متأكد إنك عايز تمسح كل الجدول والملاحظات وترجع للإعدادات الافتراضية؟")) return;
+      try { localStorage.removeItem(STORAGE_KEY); } catch {}
+      ffCountEl.value = "2";
+      ffTypeEl.value = "JK";
+      hasInputEl.checked = true;
+      hasOutputEl.checked = false;
+      stateNames = [...defaultStateNames];
+      inputName = "X";
+      outputName = "Y";
+      cellValues = {};
+      ffNotesEl.value = "";
+      renderVarInputs();
+      renderTable();
+      renderRef();
+    });
+    document.getElementById("printBtn").addEventListener("click", () => window.print());
+
+    loadState();
+    renderVarInputs();
+    renderTable();
+    renderRef();
+  </script>
+</body>
+</html>
